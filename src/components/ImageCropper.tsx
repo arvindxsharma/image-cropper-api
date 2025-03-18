@@ -46,28 +46,23 @@ const ImageCropper = ({ images, onComplete, onBack }: ImageCropperProps) => {
     const image = imageRef.current;
     
     image.onload = () => {
-      // Initialize crop box to 80% of the image size (centered)
+      // Reset zoom level for each new image
+      setZoomLevel(1);
+      
       if (image.width && image.height && containerRef.current) {
         const containerWidth = containerRef.current.clientWidth;
         const containerHeight = containerRef.current.clientHeight;
         
-        // Calculate the aspect ratio
-        const containerAspect = containerWidth / containerHeight;
-        const imageAspect = image.width / image.height;
+        // Calculate the scale to fit the image entirely within the container
+        const scaleX = containerWidth / image.width;
+        const scaleY = containerHeight / image.height;
+        const scale = Math.min(scaleX, scaleY) * 0.9; // 90% of the container size
         
-        // Initialize crop box based on the container's dimensions
-        let newWidth, newHeight;
+        // Calculate dimensions for the crop box (80% of the scaled image)
+        const newWidth = image.width * scale * 0.8;
+        const newHeight = image.height * scale * 0.8;
         
-        if (containerAspect > imageAspect) {
-          // Container is wider than the image
-          newHeight = Math.min(containerHeight, image.height) * 0.8;
-          newWidth = newHeight * imageAspect;
-        } else {
-          // Container is taller than the image
-          newWidth = Math.min(containerWidth, image.width) * 0.8;
-          newHeight = newWidth / imageAspect;
-        }
-        
+        // Center the crop box
         setCropBox({
           x: (containerWidth - newWidth) / 2,
           y: (containerHeight - newHeight) / 2,
@@ -109,9 +104,17 @@ const ImageCropper = ({ images, onComplete, onBack }: ImageCropperProps) => {
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
-    // Draw the image with the zoom level applied
-    const scaledWidth = image.width * zoomLevel;
-    const scaledHeight = image.height * zoomLevel;
+    // Calculate the scale to fit the image entirely within the container
+    const scaleX = canvas.width / image.width;
+    const scaleY = canvas.height / image.height;
+    const scale = Math.min(scaleX, scaleY) * 0.9; // 90% of container size
+    
+    // Apply zoom to the scale
+    const finalScale = scale * zoomLevel;
+    
+    // Calculate the dimensions of the image after scaling
+    const scaledWidth = image.width * finalScale;
+    const scaledHeight = image.height * finalScale;
     
     // Center the image
     const offsetX = (canvas.width - scaledWidth) / 2;
@@ -358,18 +361,27 @@ const ImageCropper = ({ images, onComplete, onBack }: ImageCropperProps) => {
     
     if (!ctx) return;
     
-    // Calculate the crop region in terms of the original image
-    const scaledWidth = image.width * zoomLevel;
-    const scaledHeight = image.height * zoomLevel;
+    // Calculate the scale to fit the image entirely within the container
+    const scaleX = canvas.width / image.width;
+    const scaleY = canvas.height / image.height;
+    const scale = Math.min(scaleX, scaleY) * 0.9; // 90% of container size
     
+    // Apply zoom to the scale
+    const finalScale = scale * zoomLevel;
+    
+    // Calculate the dimensions of the image after scaling
+    const scaledWidth = image.width * finalScale;
+    const scaledHeight = image.height * finalScale;
+    
+    // Center the image
     const offsetX = (canvas.width - scaledWidth) / 2;
     const offsetY = (canvas.height - scaledHeight) / 2;
     
     // Calculate source coordinates (in the original image)
-    const sourceX = (cropBox.x - offsetX) / zoomLevel;
-    const sourceY = (cropBox.y - offsetY) / zoomLevel;
-    const sourceWidth = cropBox.width / zoomLevel;
-    const sourceHeight = cropBox.height / zoomLevel;
+    const sourceX = (cropBox.x - offsetX) / finalScale;
+    const sourceY = (cropBox.y - offsetY) / finalScale;
+    const sourceWidth = cropBox.width / finalScale;
+    const sourceHeight = cropBox.height / finalScale;
     
     // Set the cropped canvas size
     cropCanvas.width = sourceWidth;
@@ -427,6 +439,12 @@ const ImageCropper = ({ images, onComplete, onBack }: ImageCropperProps) => {
     if (currentImageIndex < imagesToCrop.length - 1) {
       setCurrentImageIndex(currentImageIndex + 1);
     }
+  };
+  
+  // Reset zoom level
+  const resetZoom = () => {
+    setZoomLevel(1);
+    toast('Zoom reset');
   };
   
   // Complete the cropping process
@@ -513,6 +531,14 @@ const ImageCropper = ({ images, onComplete, onBack }: ImageCropperProps) => {
                 step={1}
                 onValueChange={(value) => setZoomLevel(value[0] / 100)}
               />
+              <Button 
+                onClick={resetZoom}
+                variant="outline" 
+                size="sm"
+                className="w-full text-xs mt-1"
+              >
+                Reset Zoom
+              </Button>
             </div>
             
             <div className="space-y-4">

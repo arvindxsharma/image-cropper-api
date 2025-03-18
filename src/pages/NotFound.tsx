@@ -1,5 +1,5 @@
 
-import { useLocation } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -23,14 +23,12 @@ const NotFound = () => {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <Button
-          href="/"
           className="btn-primary inline-flex items-center"
-          asChild
         >
-          <a href="/">
+          <Link to="/" className="flex items-center">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Return to Home
-          </a>
+          </Link>
         </Button>
       </div>
     </div>
